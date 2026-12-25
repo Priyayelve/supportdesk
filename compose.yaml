@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: supportdesk
+      POSTGRES_DB: supportdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random hex password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supportdesk -d supportdesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  backend:
+    build:
+      context: .
+      target: backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SUPPORTDESK_ENV: production
+      TRUST_ONE_PROXY: "1"
+      DATABASE_URL: postgresql+psycopg://supportdesk:${POSTGRES_PASSWORD:?Set a random hex password}@db:5432/supportdesk
+      SECRET_KEY: ${SECRET_KEY:?Set a random signing secret}
+      LLM_URL: ${LLM_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_KEY: ${LLM_KEY:-}
+      SLA_MINUTES:
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  frontend:
+    build:
+      context: .
+      target: frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+volumes:
+  pgdata:

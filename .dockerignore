@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!app.py
+!service.py
+!index.html
+!package.json
+!package-lock.json
+!src.jsx
+!features.jsx
+!style.css
+!vite.config.js
+!nginx.conf
